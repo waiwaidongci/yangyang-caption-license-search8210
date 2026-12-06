@@ -1,9 +1,9 @@
 """Caption archivist operations and delivery checkpoints."""
-from . import catalog, languages, retrieval, rights
+from . import catalog, languages, retrieval, rights, screening
 
 
 def configure(db):
-    for definition in catalog.DDL + rights.DDL + languages.DDL:
+    for definition in catalog.DDL + rights.DDL + languages.DDL + screening.DDL:
         db.execute(definition)
     db.execute(
         """CREATE TABLE IF NOT EXISTS clearance(
@@ -44,7 +44,10 @@ def record_permission(db, data):
 
 def revoke_permission(db, data):
     grant = rights.revoke(db, data["grant_id"], data["expected_version"], data["reference"])
-    return {"asset": grant.asset, "permission_version": grant.version, "revoked": True}
+    # Screening copies quote the pre-revocation grant version now superseded.
+    effect = screening.withdraw_grant(db, grant.grant_id, data["expected_version"])
+    return {"asset": grant.asset, "permission_version": grant.version, "revoked": True,
+            "screening": effect}
 
 
 def replace_aliases(db, data):
@@ -149,4 +152,13 @@ ACTIONS = {
     "eligible-languages": retrieval.matching_languages, "reserve-delivery": reserve_delivery,
     "verify-delivery": verify_delivery, "revocation-report": revoke_report,
     "expiry-report": expiry_report, "authorized-count": retrieval.authorized_count,
+    "create-screening-list": screening.create_list, "submit-screening-tickets": screening.submit_tickets,
+    "claim-screening-copy": screening.claim_ticket, "read-screening-list": screening.read_list,
 }
+
+# State-changing screening calls accept Idempotency-Key so a retried lead never
+# receives a second copy. Read-backs always re-read state and are not replayable.
+REPLAY_ACTIONS = (
+    "create-screening-list", "submit-screening-tickets", "claim-screening-copy",
+    "revoke-permission", "reserve-delivery",
+)

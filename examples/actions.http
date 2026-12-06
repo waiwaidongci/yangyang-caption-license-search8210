@@ -21,3 +21,32 @@ Content-Type: application/json
   "quality": 92,
   "checksum": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 }
+
+###
+
+POST {{base}}/v1/actions/create-screening-list
+Content-Type: application/json
+
+{
+  "list_id": "screen-1",
+  "query": "reed",
+  "locale": "en-CA",
+  "fallback_locale": "fr",
+  "region": "CA",
+  "purpose": "screening",
+  "start": "2027-02-12",
+  "end": "2027-02-15"
+}
+
+###
+
+POST {{base}}/v1/actions/submit-screening-tickets
+Content-Type: application/json
+
+{
+  "list_id": "screen-1",
+  "tickets": [
+    {"ticket_id": "seat-1", "choices": ["reed-fr", "reed-fr-alt"]},
+    {"ticket_id": "seat-2", "choices": ["reed-fr-alt", "reed-fr"]}
+  ]
+}
